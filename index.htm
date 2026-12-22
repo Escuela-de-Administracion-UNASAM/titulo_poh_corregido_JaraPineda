@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generador de títulos con mediación (PLS-SEM)</title>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@900&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f8;--card:#fff;--tx:#17232e;--ln:#8a9bab;--ac:#14506e;--on:#fff;--hd:#dceaf1}
+@media(prefers-color-scheme:dark){:root{--bg:#121a21;--card:#1a252e;--tx:#e6edf2;--ln:#566a7b;--ac:#7cc0e0;--on:#08202c;--hd:#243744}}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 Calibri,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:auto;padding:20px}
+h1,h2{color:var(--ac)}
+h2{font-size:18px;margin:24px 0 8px}
+label{display:block;font-weight:600;margin-top:12px}
+input,textarea,select{box-sizing:border-box;width:100%;margin-top:4px;padding:8px;font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:4px}
+button{font:inherit;font-weight:600;padding:9px 16px;margin:12px 8px 0 0;border:0;border-radius:4px;background:var(--ac);color:var(--on);cursor:pointer}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:700px;background:var(--card)}
+th,td{border:1px solid var(--ln);padding:8px;vertical-align:top;text-align:left}
+th{background:var(--hd)}
+body{font-family:"Nunito Sans",Calibri,sans-serif}
+:root{--bg:#f7f5fb;--ac:#6a1b6e;--hd:#f0dff1;--ln:#a795b5}
+@media(prefers-color-scheme:dark){:root{--bg:#17111d;--card:#221a2a;--ac:#e3a6e8;--on:#2a0a2d;--hd:#3a2a46;--ln:#6d5a7c}}
+header{background:linear-gradient(120deg,#4a0f5c,#8e1f52);color:#fff;text-align:center;padding:18px 12px;border-radius:12px;border-bottom:5px solid #f2b632}
+header p{margin:0}
+.u{font:900 clamp(17px,3.2vw,27px)/1.3 Merriweather,Georgia,serif}
+.fa{font-size:17px;color:#ffe3a0;margin-top:6px!important}
+h1{font:900 clamp(22px,4vw,34px)/1.3 Merriweather,Georgia,serif;text-align:center;color:var(--ac)}
+h2{font-family:Merriweather,Georgia,serif;border-left:5px solid #f2b632;padding-left:10px}
+label{color:var(--ac)}
+input,textarea,select{border-radius:8px}
+button{border-radius:22px}
+</style>
+</head>
+<body>
+<main>
+<header><p class="u">UNIVERSIDAD SANTIAGO ANTÚNEZ DE MAYOLO</p><p class="fa">Facultad de Administración y Turismo</p></header>
+<h1>Generador de títulos con mediación (PLS-SEM)</h1>
+<p>Escribe una variable por línea así: <b>variable: dimensión (indicador; indicador), dimensión</b></p>
+<label>[m] Variable mediadora<textarea id="m" rows="2">compromiso organizacional: afectivo (identificación; pertenencia), normativo (lealtad), de continuidad (permanencia)</textarea></label>
+<label>[vi] Variable o variables independientes<textarea id="vi" rows="3">liderazgo transformacional: influencia idealizada (confianza), motivación inspiracional (entusiasmo), consideración individualizada (apoyo)</textarea></label>
+<label>[vd] Variable o variables dependientes<textarea id="vd" rows="3">desempeño laboral: desempeño de tarea (calidad; productividad), desempeño contextual (colaboración)</textarea></label>
+<label>Población de estudio<input id="pob" value="los trabajadores de una municipalidad provincial"></label>
+<label>Lugar<input id="lug" value="Áncash"></label>
+<label>Año<input id="anio" value="2026"></label>
+<button onclick="generar()">Generar</button><button onclick="word()">Descargar en Word</button>
+<label>Elige el título (los problemas y matrices se arman con él)<select id="sel" onchange="generar()"></select></label>
+<div id="res" contenteditable="true"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.trim().replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const junta=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(/^h?i/i.test(a[a.length-1])?' e ':' y ')+a[a.length-1];
+const vars=(id,rol)=>$(id).value.split('\n').filter(l=>l.trim()).map(l=>{
+  const[n,...r]=l.split(':');
+  const d=r.join(':').split(/,(?![^()]*\))/).filter(x=>x.trim()).map(x=>{const p=x.match(/^([^(]*)(?:\((.*)\))?/);return{n:esc(p[1]),i:p[2]?esc(p[2]):'(completar)'}});
+  return{n:esc(n),rol,d:d.length?d:[{n:'(completar)',i:'(completar)'}]};
+});
+const lista=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+
+function generar(){
+  const M=vars('m','Mediadora').slice(0,1); let I=vars('vi','Independiente'), D=vars('vd','Dependiente');
+  if(!M.length||!I.length||!D.length){$('res').innerHTML='<p><b>Completa las tres variables.</b></p>';return}
+  const m=M[0].n;
+  const ctx=`en ${esc($('pob').value)}, ${esc($('lug').value)}, ${esc($('anio').value)}`;
+  const combos=[[I,D]];
+  if(I.length>1||D.length>1) I.forEach(x=>D.forEach(y=>combos.push([[x],[y]])));
+  const op=[];
+  combos.forEach(c=>{
+    const a=junta(c[0].map(v=>v.n)), b=junta(c[1].map(v=>v.n));
+    [`Efecto mediador de ${m} en la relación entre ${a} y ${b} ${ctx}`,`${cap(m)} como mediador de la relación entre ${a} y ${b} ${ctx}`,`${cap(m)} como mediador entre ${a} y ${b} ${ctx}: un análisis PLS-SEM`].forEach(t=>op.push({t,c}));
+  });
+  const k=Math.max(0,$('sel').selectedIndex), el=op[k]?k:0;
+  $('sel').innerHTML=op.map(o=>`<option>${o.t}</option>`).join('');
+  $('sel').selectedIndex=el;
+  [I,D]=op[el].c;
+  const vi=junta(I.map(v=>v.n)), vd=junta(D.map(v=>v.n));
+  const g=[`¿Cuál es el efecto mediador de ${m} en la relación entre ${vi} y ${vd} ${ctx}?`,`Determinar el efecto mediador de ${m} en la relación entre ${vi} y ${vd} ${ctx}.`,`${cap(m)} media significativamente la relación entre ${vi} y ${vd} ${ctx}.`];
+  const esp=[];
+  const directo=(a,b)=>esp.push([`¿Cuál es el efecto de ${a} en ${b} ${ctx}?`,`Determinar el efecto de ${a} en ${b} ${ctx}.`,`${cap(a)} tiene un efecto positivo y significativo en ${b} ${ctx}.`]);
+  I.forEach(a=>D.forEach(b=>directo(a.n,b.n)));
+  I.forEach(a=>directo(a.n,m));
+  D.forEach(b=>directo(m,b.n));
+  I.forEach(a=>D.forEach(b=>esp.push([`¿De qué manera ${m} media la relación entre ${a.n} y ${b.n} ${ctx}?`,`Analizar el efecto mediador de ${m} en la relación entre ${a.n} y ${b.n} ${ctx}.`,`${cap(m)} media significativamente la relación entre ${a.n} y ${b.n} ${ctx}.`])));
+  const todas=[...I,...M,...D];
+  const ver=todas.map(v=>`<b>${v.rol}: ${v.n}</b>${lista(v.d.map(d=>d.n))}`).join('');
+  const met='<b>Enfoque:</b> cuantitativo<br><b>Nivel:</b> explicativo<br><b>Diseño:</b> no experimental, transversal<br><b>Técnica:</b> encuesta (Likert 1 a 5)<br><b>Análisis:</b> PLS-SEM con bootstrapping (10 000 submuestras)<br><b>Muestra:</b> (completar); como referencia, mínimo 155 si el menor coeficiente esperado es 0,20';
+  const oper=todas.map(v=>v.d.map((d,k)=>{const r=`rowspan="${v.d.length}"`;return '<tr>'+(k?'':`<td ${r}><b>${v.n}</b><br>(${v.rol.toLowerCase()})</td><td ${r}>(definir y citar autor)</td><td ${r}>Constructo medido con cuestionario según sus dimensiones.</td>`)+`<td>${d.n}</td><td>${d.i}</td>`+(k?'':`<td ${r}>Ordinal (Likert 1 a 5)</td>`)+'</tr>'}).join('')).join('');
+  $('res').innerHTML=`<h2>Título</h2><p><b>${op[el].t}</b></p>
+<h2>Problemas</h2><p><b>General:</b> ${g[0]}</p>${lista(esp.map(e=>e[0]))}
+<h2>Objetivos</h2><p><b>General:</b> ${g[1]}</p>${lista(esp.map(e=>e[1]))}
+<h2>Hipótesis</h2><p><b>General:</b> ${g[2]}</p>${lista(esp.map((e,k)=>`<b>H${k+1}:</b> ${e[2]}`))}
+<h2>Matriz de consistencia</h2><div class="sc"><table border="1"><tr><th>Problemas</th><th>Objetivos</th><th>Hipótesis</th><th>Variables y dimensiones</th><th>Metodología</th></tr>
+<tr><td><b>General:</b> ${g[0]}</td><td><b>General:</b> ${g[1]}</td><td><b>General:</b> ${g[2]}</td><td rowspan="${esp.length+1}">${ver}</td><td rowspan="${esp.length+1}">${met}</td></tr>
+${esp.map((e,k)=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td><b>H${k+1}:</b> ${e[2]}</td></tr>`).join('')}</table></div>
+<h2>Matriz de operacionalización</h2><div class="sc"><table border="1"><tr><th>Variable</th><th>Definición conceptual</th><th>Definición operacional</th><th>Dimensiones</th><th>Indicadores</th><th>Escala</th></tr>${oper}</table></div>
+<h2>Criterios de evaluación PLS-SEM</h2>${lista(['<b>Modelo de medida (reflectivo):</b> cargas ≥ 0,708; fiabilidad compuesta ≥ 0,70; AVE ≥ 0,50; HTMT &lt; 0,90.','<b>Modelo estructural:</b> VIF &lt; 3; coeficientes path, R², f² y Q².','<b>Mediación:</b> efecto indirecto significativo (intervalo de confianza sin el cero). Si el efecto directo también es significativo, es parcial; si no, es total.'])}`;
+}
+function word(){
+  const doc=`<html><head><meta charset="utf-8"><style>@page S{size:842pt 595pt;mso-page-orientation:landscape}div.S{page:S}body{font-family:Arial;font-size:10pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:4px;vertical-align:top}</style></head><body><div class="S"><p style="text-align:center"><b>UNIVERSIDAD SANTIAGO ANTÚNEZ DE MAYOLO</b><br>Facultad de Administración y Turismo</p>${$('res').innerHTML}</div></body></html>`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff',doc],{type:'application/msword'}));
+  a.download='tesis_mediacion.doc';a.click();
+}
+generar();
+</script>
+</body>
+</html>
